@@ -7,6 +7,7 @@ import type { FlowchartNodeStyle, VisualNode } from '../lib/mermaid'
 import { labelBreaksToNewlines } from '../lib/mermaid/text-utils'
 import { type FlowchartShapeAppearance } from '../lib/flowchartShapeRegistry'
 import { resolveNodePresentation } from '../lib/nodePresentationRegistry'
+import { InlineLabelField } from './InlineLabelField'
 
 function getHandlePositions(direction: DiagramDirection = 'TD'): { source: Position; target: Position } {
   switch (direction) {
@@ -51,6 +52,7 @@ export function EditableNode({
   const presentation = resolveNodePresentation(data)
   const nodeStyle = getNodeStyle(data.style, Boolean(presentation.renderShape), presentation.layout, width, height)
   const isFlowchartSubgraphNode = data.diagramType === 'flowchart' && Boolean(data.flowchartSubgraphId)
+  const useRichLabel = data.diagramType === 'flowchart'
   const subgraphBadgeText = data.flowchartSubgraphTitle || data.flowchartSubgraphId
   const isResizable = !data.statePseudo
   const labelText = labelBreaksToNewlines(data.label ?? '')
@@ -112,7 +114,15 @@ export function EditableNode({
         isConnectable={isConnectable}
       />
       <div className="editable-node__content">
-        {isMultilineLabel ? (
+        {useRichLabel ? (
+          <InlineLabelField
+            value={data.label ?? ''}
+            onChange={(next) => data.onLabelChange?.(id, next)}
+            readOnly={Boolean(data.statePseudo)}
+            placeholder={presentation.labelPlaceholder}
+            variant="node"
+          />
+        ) : isMultilineLabel ? (
           <textarea
             className="nodrag nopan editable-node__label editable-node__label--multiline"
             value={labelText}

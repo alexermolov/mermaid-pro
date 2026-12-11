@@ -1541,6 +1541,36 @@ label {
   overflow-wrap: anywhere;
 }
 
+.editable-node__label-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 6px;
+  color: currentColor;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.editable-node__label-display--multiline {
+  padding: 0;
+}
+
+.inline-label-content {
+  display: block;
+  width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.inline-label-placeholder {
+  color: var(--text-muted, rgba(100, 116, 139, 0.75));
+}
+
 .editable-node__state-note {
   position: absolute;
   top: 50%;
@@ -1601,6 +1631,32 @@ label {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.3;
+}
+
+.edge-label-display {
+  position: absolute;
+  width: 128px;
+  border: 1px solid color-mix(in srgb, var(--edge-color) 58%, transparent);
+  color: var(--edge-text);
+  background: color-mix(in srgb, var(--canvas-bg) 86%, transparent);
+  padding: 6px 8px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+  pointer-events: all;
+  cursor: text;
+  box-shadow: 0 10px 30px var(--shadow-panel);
+}
+
+.edge-label-display--multiline {
+  line-height: 1.3;
+}
+
+.edge-label-display .inline-label-content {
+  display: block;
+  width: 100%;
+  text-align: center;
 }
 
 .sequence-order-handle {
