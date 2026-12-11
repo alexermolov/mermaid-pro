@@ -30,6 +30,17 @@ type FlowCanvasProps = {
   nodes: VisualNode[]
   edges: Edge[]
   flowTheme: FlowTheme
+  /**
+   * How handles may be connected while dragging.
+   *
+   * `Strict` only allows a source handle to connect to a target handle, so a
+   * connection drawn from a node's outgoing (source) handle snaps to the
+   * incoming (target) handle of the hovered node instead of any nearest handle.
+   * `Loose` is required for sequence diagrams, where the source and target
+   * handles overlap on the lifeline bottom, so a strict source/target pairing
+   * would make it impossible to connect participants.
+   */
+  connectionMode: ConnectionMode
   onNodesChange: (changes: NodeChange<VisualNode>[]) => void
   onEdgesChange: (changes: EdgeChange[]) => void
   onConnect: (connection: Connection) => void
@@ -43,6 +54,7 @@ export function FlowCanvas({
   nodes,
   edges,
   flowTheme,
+  connectionMode,
   onNodesChange,
   onEdgesChange,
   onConnect,
@@ -64,7 +76,7 @@ export function FlowCanvas({
         onConnect={onConnect}
         onReconnect={onReconnect}
         onSelectionChange={onSelectionChange}
-        connectionMode={ConnectionMode.Loose}
+        connectionMode={connectionMode}
         deleteKeyCode={['Backspace', 'Delete']}
         edgesReconnectable={false}
         reconnectRadius={20}

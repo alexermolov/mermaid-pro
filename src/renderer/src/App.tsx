@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   addEdge,
+  ConnectionMode,
   useEdgesState,
   useNodesState,
   type Connection,
@@ -1965,6 +1966,7 @@ export default function App(): JSX.Element {
             nodes={flowNodes}
             edges={flowEdges}
             flowTheme={flowTheme}
+            connectionMode={diagramType === 'sequence' ? ConnectionMode.Loose : ConnectionMode.Strict}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
