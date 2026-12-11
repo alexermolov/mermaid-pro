@@ -166,7 +166,10 @@ function formatFlowchartClassLines(nodes: VisualNode[]): {
   const nodeStyleLines: string[] = []
 
   for (const node of nodes) {
-    const nodeId = sanitizeId(node.id)
+    const nodeId =
+      node.type === 'subgraphBoundary'
+        ? sanitizeId(extractSubgraphIdFromBoundary(node.id) ?? node.id)
+        : sanitizeId(node.id)
     const classNames = node.data.flowchartClassNames?.filter(Boolean) ?? []
     const classStyles = node.data.flowchartClassStyles ?? {}
 

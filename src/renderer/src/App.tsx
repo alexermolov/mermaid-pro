@@ -52,7 +52,6 @@ import {
   layoutFlowchartSubgraphNodes,
   layoutSequenceNodes,
   nextNodeId,
-  setSkipDagre,
   toMermaid,
   type EditableVisualNodeData,
   type ErCardinality,
@@ -1602,9 +1601,10 @@ export default function App(): JSX.Element {
 
   function syncFromCode(): void {
     try {
-      setSkipDagre(true)
-      
-      // Создаём Map из существующих узлов, чтобы сохранить позиции при повторном парсинге
+      // Создаём Map из существующих узлов, чтобы сохранить идентичность/данные узлов
+      // при повторном парсинге. Позиции при этом пересчитываются раскладкой dagre:
+      // boundary-узлы сабграфов всегда создаются заново (см. очистку ниже), поэтому
+      // без раскладки они оставались бы в (0,0) и «складывались в кучу».
       const existingNodesMap = new Map(nodes.map((node) => [node.id, node]))
       console.log('[syncFromCode] BEFORE cleanup — nodes with parentId/extent:',
         nodes.filter((n) => n.parentId || n.extent).map((n) => ({ id: n.id, type: n.type, parentId: n.parentId, extent: n.extent }))
@@ -1651,8 +1651,6 @@ export default function App(): JSX.Element {
       )
     } catch (error) {
       setStatus(error instanceof Error ? `Sync failed: ${error.message}` : 'Sync failed')
-    } finally {
-      setSkipDagre(false)
     }
   }
 

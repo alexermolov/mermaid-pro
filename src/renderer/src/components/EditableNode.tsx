@@ -4,6 +4,7 @@ import { Handle, NodeResizer, Position, useUpdateNodeInternals } from '@xyflow/r
 import type { CSSProperties } from 'react'
 import type { DiagramDirection } from '../../../shared/diagram'
 import type { FlowchartNodeStyle, VisualNode } from '../lib/mermaid'
+import { labelBreaksToNewlines } from '../lib/mermaid/text-utils'
 import { type FlowchartShapeAppearance } from '../lib/flowchartShapeRegistry'
 import { resolveNodePresentation } from '../lib/nodePresentationRegistry'
 
@@ -52,6 +53,9 @@ export function EditableNode({
   const isFlowchartSubgraphNode = data.diagramType === 'flowchart' && Boolean(data.flowchartSubgraphId)
   const subgraphBadgeText = data.flowchartSubgraphTitle || data.flowchartSubgraphId
   const isResizable = !data.statePseudo
+  const labelText = labelBreaksToNewlines(data.label ?? '')
+  const labelLineCount = labelText.split('\n').length
+  const isMultilineLabel = labelLineCount > 1
   const resizeMinWidth =
     getLayoutNumber(presentation.layout?.minWidth) ??
     getLayoutNumber(presentation.layout?.width) ??
@@ -108,20 +112,38 @@ export function EditableNode({
         isConnectable={isConnectable}
       />
       <div className="editable-node__content">
-        <input
-          className="nodrag nopan"
-          value={data.label}
-          readOnly={Boolean(data.statePseudo)}
-          aria-readonly={data.statePseudo ? true : undefined}
-          onChange={(event) => {
-            if (data.statePseudo) {
-              return
-            }
+        {isMultilineLabel ? (
+          <textarea
+            className="nodrag nopan editable-node__label editable-node__label--multiline"
+            value={labelText}
+            readOnly={Boolean(data.statePseudo)}
+            aria-readonly={data.statePseudo ? true : undefined}
+            rows={Math.min(labelLineCount, 10)}
+            onChange={(event) => {
+              if (data.statePseudo) {
+                return
+              }
 
-            data.onLabelChange?.(id, event.target.value)
-          }}
-          placeholder={presentation.labelPlaceholder}
-        />
+              data.onLabelChange?.(id, event.target.value)
+            }}
+            placeholder={presentation.labelPlaceholder}
+          />
+        ) : (
+          <input
+            className="nodrag nopan editable-node__label"
+            value={labelText}
+            readOnly={Boolean(data.statePseudo)}
+            aria-readonly={data.statePseudo ? true : undefined}
+            onChange={(event) => {
+              if (data.statePseudo) {
+                return
+              }
+
+              data.onLabelChange?.(id, event.target.value)
+            }}
+            placeholder={presentation.labelPlaceholder}
+          />
+        )}
         {presentation.renderFields?.(id, data) ?? null}
       </div>
       {data.diagramType === 'state' && !data.statePseudo && data.stateNote?.trim() ? (

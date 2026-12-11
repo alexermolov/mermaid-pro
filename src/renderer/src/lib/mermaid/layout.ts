@@ -1,6 +1,7 @@
 import dagre from 'dagre'
 import type { DiagramDirection, DiagramType } from '../../../../shared/diagram'
 import { getFlowchartShapeDefinition } from '../flowchartShapeRegistry'
+import { labelBreaksToNewlines } from './text-utils'
 import type { VisualEdge, VisualNode } from './types'
 
 const defaultNodeWidth = 176
@@ -10,6 +11,7 @@ const defaultSubgraphHeight = 260
 
 const flowRankSep = 80
 const flowNodeSep = 60
+const labelLineHeight = 18
 
 let skipDagre = false
 
@@ -58,7 +60,17 @@ function getNodeDimensions(node: VisualNode): { width: number; height: number } 
     (typeof layout?.height === 'number' ? layout.height : undefined) ??
     (typeof layout?.minHeight === 'number' ? layout.minHeight : defaultNodeHeight)
 
-  return { width, height }
+  return { width, height: height + getLabelExtraHeight(node) }
+}
+
+function getLabelExtraHeight(node: VisualNode): number {
+  const label = node.data?.label
+  if (!label) {
+    return 0
+  }
+
+  const lineCount = labelBreaksToNewlines(label).split('\n').length
+  return Math.max(0, lineCount - 1) * labelLineHeight
 }
 
 export function autoLayoutNodes(

@@ -80,7 +80,9 @@ export const mermaidProApi: MermaidProApi = {
   }
 }
 
-// Expose on window so App.tsx doesn't crash
-if (typeof window !== 'undefined') {
+// Expose on window so App.tsx doesn't crash. In Electron the preload script
+// already exposes a read-only `mermaidPro` via contextBridge, so only install
+// the browser fallback when it isn't present (assigning would throw).
+if (typeof window !== 'undefined' && !window.mermaidPro) {
   window.mermaidPro = mermaidProApi
 }

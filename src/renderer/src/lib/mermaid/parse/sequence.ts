@@ -48,7 +48,7 @@ export function parseSequence(lines: string[]): ParsedMermaidDiagram {
         id: `${sourceId}-${targetId}-${edges.length + 1}`,
         source: sourceId,
         target: targetId,
-        label: label?.trim() || undefined,
+        label: label ? normalizeEscapedText(label) : undefined,
         data: {
           sequenceArrowOperator: operator,
           sequenceMessageType: parseSequenceArrow(operator),

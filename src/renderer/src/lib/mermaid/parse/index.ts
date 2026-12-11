@@ -2,7 +2,7 @@ import type { MermaidGraph, MermaidGraphInput, ParsedMermaidDiagram } from '../t
 import { graphToMermaidText } from '../serialize'
 import { parseClass } from './classDiagram'
 import { parseEr } from './erDiagram'
-import { parseFlowchart } from './flowchart'
+import { parseFlowchart } from './flowchart/index'
 import { stripLeadingMermaidFrontmatter } from './frontmatter'
 import { parseMindmap } from './mindmap'
 import { parseSequence } from './sequence'

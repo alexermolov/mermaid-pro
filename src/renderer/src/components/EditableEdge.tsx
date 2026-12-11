@@ -7,6 +7,7 @@ import {
 import { useState, useCallback, useEffect } from 'react'
 import { resolveEdgeMarkers, resolveEdgePresentation, type ResolvedEdgeMarker } from '../lib/edgePresentationRegistry'
 import type { VisualEdgeData } from '../lib/mermaid'
+import { labelBreaksToNewlines } from '../lib/mermaid/text-utils'
 
 export type EditableEdgeData = VisualEdgeData & {
   onLabelChange?: (id: string, label: string) => void
@@ -27,7 +28,9 @@ export function EditableEdge({
   selected,
   data
 }: EditableEdgeProps): JSX.Element {
-  const labelText = typeof label === 'string' ? label : ''
+  const rawLabelText = typeof label === 'string' ? label : ''
+  const labelText = labelBreaksToNewlines(rawLabelText)
+  const isMultilineLabel = labelText.includes('\n')
   const shouldShowLabelEditor = selected || labelText.length > 0
   const strokeColor = data?.visualStyle?.strokeColor ?? 'var(--edge-color)'
   const markers = resolveEdgeMarkers(data?.diagramType, data)
@@ -113,15 +116,28 @@ export function EditableEdge({
       />
       {shouldShowLabelEditor && (
         <EdgeLabelRenderer>
-          <input
-            className="edge-label-input nodrag nopan"
-            value={labelText}
-            onChange={(event) => data?.onLabelChange?.(id, event.target.value)}
-            placeholder={presentation.labelPlaceholder}
-            style={{
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`
-            }}
-          />
+          {isMultilineLabel ? (
+            <textarea
+              className="edge-label-input edge-label-input--multiline nodrag nopan"
+              value={labelText}
+              rows={Math.min(labelText.split('\n').length, 6)}
+              onChange={(event) => data?.onLabelChange?.(id, event.target.value)}
+              placeholder={presentation.labelPlaceholder}
+              style={{
+                transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`
+              }}
+            />
+          ) : (
+            <input
+              className="edge-label-input nodrag nopan"
+              value={labelText}
+              onChange={(event) => data?.onLabelChange?.(id, event.target.value)}
+              placeholder={presentation.labelPlaceholder}
+              style={{
+                transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`
+              }}
+            />
+          )}
         </EdgeLabelRenderer>
       )}
       {showSequenceHandle && (

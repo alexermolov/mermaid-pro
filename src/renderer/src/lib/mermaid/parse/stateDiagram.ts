@@ -10,7 +10,7 @@ import {
 } from '../stateDiagramIds'
 import { sanitizeId } from '../ids'
 import { stateCompositeHasRenderableBody } from '../stateDiagramComposite'
-import { normalizeEscapedText } from '../text-utils'
+import { normalizeEscapedText, normalizeLabelText } from '../text-utils'
 import type { ParsedMermaidDiagram, VisualEdge, VisualNode } from '../types'
 
 type CompositeFrame = { graphId: string; localId: string }
@@ -84,7 +84,7 @@ function appendStateNoteToNode(
 ): void {
   const qualified = stack.length ? qualifyLocal(stack, stateId) : stateId
   const node = ensureNode(nodes, qualified, shortLabelFromGraphId(qualified), {}, { parentId: stack.length ? stack[stack.length - 1].graphId : undefined })
-  const next = [node.data.stateNote, noteText.trim()].filter(Boolean).join('\n')
+  const next = [node.data.stateNote, normalizeLabelText(noteText)].filter(Boolean).join('\n')
   node.data.stateNote = next || undefined
   node.data.stateNotePosition = side
 }
@@ -285,7 +285,7 @@ export function parseState(lines: string[]): ParsedMermaidDiagram {
         id: `${sourceId}-${targetId}-${edges.length + 1}`,
         source: sourceId,
         target: targetId,
-        label: label?.trim()
+        label: label ? normalizeEscapedText(label) : undefined
       })
       continue
     }
@@ -313,7 +313,7 @@ export function parseState(lines: string[]): ParsedMermaidDiagram {
       const [, id, description] = descriptionMatch
       const qid = qualifyLocal(stack, id)
       const node = ensureNode(nodes, qid, shortLabelFromGraphId(qid), {}, { parentId: stack.length ? stack[stack.length - 1].graphId : undefined })
-      node.data.stateDescription = [node.data.stateDescription, description.trim()].filter(Boolean).join('\n') || undefined
+      node.data.stateDescription = [node.data.stateDescription, normalizeLabelText(description)].filter(Boolean).join('\n') || undefined
     }
   }
 

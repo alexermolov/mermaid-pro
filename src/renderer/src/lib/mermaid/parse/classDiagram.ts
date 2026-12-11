@@ -132,7 +132,7 @@ export function parseClass(lines: string[]): ParsedMermaidDiagram {
         id: `${sourceId}-${targetId}-${edges.length + 1}`,
         source: sourceId,
         target: targetId,
-        label: label?.trim(),
+        label: label ? normalizeEscapedText(label) : undefined,
         data: {
           classRelationshipToken: relationshipToken,
           classSourceMultiplicity: sourceMultiplicity?.trim(),
