@@ -107,8 +107,9 @@ export function parseFlowchart(
       continue
     }
 
-    if (tryParseFlowchartEdge(line, nodes, edges, edgeIndexById, nodeClassAssignments, linkIndex, subgraphs, subgraphStack, existingNodes)) {
-      linkIndex += 1
+    const parsedLinkCount = tryParseFlowchartEdge(line, nodes, edges, edgeIndexById, nodeClassAssignments, linkIndex, subgraphs, subgraphStack, existingNodes)
+    if (parsedLinkCount > 0) {
+      linkIndex += parsedLinkCount
       continue
     }
 
@@ -273,7 +274,11 @@ function reuseExistingFlowchartNode(
   }
 }
 
-/** Parse an edge (or chain of edges) and append it to `edges`. Returns `true` if consumed. */
+/**
+ * Parse an edge (or chain of edges) and append to `edges`. Returns the number of
+ * links consumed — every link in a chain counts, matching Mermaid's `linkStyle`
+ * numbering — or 0 if the line is not an edge.
+ */
 function tryParseFlowchartEdge(
   line: string,
   nodes: Map<string, VisualNode>,
@@ -284,10 +289,10 @@ function tryParseFlowchartEdge(
   subgraphs: Map<string, ParsedFlowchartSubgraph>,
   subgraphStack: string[],
   existingNodes?: Map<string, VisualNode>
-): boolean {
+): number {
   const parsedEdges = parseFlowchartEdgeExpressions(line)
   if (!parsedEdges || parsedEdges.length === 0) {
-    return false
+    return 0
   }
 
   parsedEdges.forEach((parsedEdge, offset) => {
@@ -334,7 +339,7 @@ function tryParseFlowchartEdge(
     edgeIndexById.set(linkIndex + offset, edgeId)
   })
 
-  return true
+  return parsedEdges.length
 }
 
 /**

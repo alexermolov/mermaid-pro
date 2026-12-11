@@ -32,7 +32,7 @@ export function parseEr(lines: string[]): ParsedMermaidDiagram {
       continue
     }
 
-    const relationshipMatch = line.match(/^(\S+)\s+([|}o]{2}(?:--|\.\.)(?:[|{o]{2}))\s+(\S+)\s+:\s+(.+)$/)
+    const relationshipMatch = line.match(/^(\S+)\s+([|}o]{2}(?:--|\.\.)(?:[|{o]{2}))\s+(\S+)(?:\s+:\s+(.+))?$/)
     if (relationshipMatch) {
       const [, sourceId, relationship, targetId, label] = relationshipMatch
       ensureNode(nodes, sourceId, sourceId)
@@ -41,9 +41,16 @@ export function parseEr(lines: string[]): ParsedMermaidDiagram {
         id: `${sourceId}-${targetId}-${edges.length + 1}`,
         source: sourceId,
         target: targetId,
-        label: label.trim(),
+        label: label?.trim(),
         data: parseErRelationshipData(relationship)
       })
+      continue
+    }
+
+    // Bare entity declaration without an attribute block.
+    const bareEntityMatch = line.match(/^(\S+)$/)
+    if (bareEntityMatch) {
+      ensureNode(nodes, bareEntityMatch[1], bareEntityMatch[1])
     }
   }
 

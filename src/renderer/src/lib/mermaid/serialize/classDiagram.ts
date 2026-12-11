@@ -1,6 +1,6 @@
 import type { DiagramDirection } from '../../../../../shared/diagram'
 import { sanitizeId, toClassId } from '../ids'
-import { escapeClassText } from '../text-utils'
+import { escapeClassText, escapeQuotedText } from '../text-utils'
 import type { VisualEdge, VisualNode } from '../types'
 import { formatIndentedLines } from './common'
 
@@ -22,14 +22,10 @@ export function toClassDiagram(nodes: VisualNode[], edges: VisualEdge[], directi
     classLineByNodeId.set(node.id, classLine)
 
     if (node.data.classNote) {
-      const normalizedNote = node.data.classNote
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .join('\\n')
-
-      if (normalizedNote) {
-        noteLines.push(`  note for ${classId} "${escapeClassText(normalizedNote)}"`)
+      // Emit one `note for` line per stored line: Mermaid notes are single-line
+      // statements, and the parser re-joins consecutive notes with newlines.
+      for (const noteLine of formatIndentedLines(node.data.classNote)) {
+        noteLines.push(`  note for ${classId} "${escapeQuotedText(noteLine)}"`)
       }
     }
   }
@@ -56,7 +52,7 @@ export function toClassDiagram(nodes: VisualNode[], edges: VisualEdge[], directi
   for (const namespaceName of namespaceNames) {
     classLines.push(`  namespace ${namespaceName} {`)
     for (const node of namespaceNodes) {
-      if (node.data.classNamespace !== namespaceName) {
+      if (node.data.classNamespace?.trim() !== namespaceName) {
         continue
       }
       const classLine = classLineByNodeId.get(node.id)
@@ -74,11 +70,11 @@ export function toClassDiagram(nodes: VisualNode[], edges: VisualEdge[], directi
       const isLollipop = relationshipToken === '()--' || relationshipToken === '--()'
       const sourceMultiplicity =
         !isLollipop && edge.data?.classSourceMultiplicity
-          ? ` "${escapeClassText(edge.data.classSourceMultiplicity)}"`
+          ? ` "${escapeQuotedText(edge.data.classSourceMultiplicity)}"`
           : ''
       const targetMultiplicity =
         !isLollipop && edge.data?.classTargetMultiplicity
-          ? ` "${escapeClassText(edge.data.classTargetMultiplicity)}"`
+          ? ` "${escapeQuotedText(edge.data.classTargetMultiplicity)}"`
           : ''
       const sourceId = classIdByNodeId.get(edge.source) ?? sanitizeId(edge.source)
       const targetId = classIdByNodeId.get(edge.target) ?? sanitizeId(edge.target)

@@ -17,9 +17,9 @@ export function toSequenceDiagram(nodes: VisualNode[], edges: VisualEdge[]): str
     .map((edge, index) => ({ edge, index }))
     .sort((firstItem, secondItem) => compareSequenceEdges(firstItem.edge, secondItem.edge, firstItem.index, secondItem.index))
     .map(({ edge }) => {
-      const label = edge.label ? String(edge.label) : `${edge.source} to ${edge.target}`
       const operator = edge.data?.sequenceArrowOperator ?? formatSequenceArrow(edge.data?.sequenceMessageType)
-      return `  ${sanitizeId(edge.source)}${operator}${sanitizeId(edge.target)}: ${escapeSequenceText(label)}`
+      const labelSuffix = edge.label ? `: ${escapeSequenceText(String(edge.label))}` : ''
+      return `  ${sanitizeId(edge.source)}${operator}${sanitizeId(edge.target)}${labelSuffix}`
     })
     .join('\n')
 

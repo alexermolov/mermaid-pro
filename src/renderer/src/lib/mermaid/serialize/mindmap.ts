@@ -49,8 +49,9 @@ function appendMindmapChildren(
       }
 
       visited.add(childNode.id)
-      const edgeLabel = edge.label ? `${escapeMindmapText(String(edge.label))}: ` : ''
-      lines.push(`${' '.repeat(indent)}${edgeLabel}${escapeMindmapText(childNode.data.label || childNode.id)}`)
+      // Mindmap syntax has no edge labels: emitting a `Label: ` prefix would be
+      // stripped by the parser and corrupt the child node label instead.
+      lines.push(`${' '.repeat(indent)}${escapeMindmapText(childNode.data.label || childNode.id)}`)
       appendMindmapChildren(childNode.id, edges, nodes, visited, lines, indent + 2)
     })
 }

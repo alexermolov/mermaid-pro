@@ -74,6 +74,20 @@ function emitStateNote(lines: string[], node: VisualNode, indent: string): void 
   lines.push(`${indent}end note`)
 }
 
+/**
+ * Format a state transition line. Mermaid's `--` concurrency syntax cannot carry
+ * a label, so labels are only emitted for `-->` transitions (otherwise the line
+ * would not re-parse and the edge would be lost).
+ */
+function formatStateTransition(edge: VisualEdge, nodeById: Map<string, VisualNode>): string {
+  const source = toMermaidEndpoint(edge.source, nodeById)
+  const target = toMermaidEndpoint(edge.target, nodeById)
+  const isConcurrency = edge.data?.stateConcurrency === true
+  const label = !isConcurrency && edge.label ? ` : ${escapeStateText(String(edge.label))}` : ''
+  const connector = isConcurrency ? ' -- ' : ' --> '
+  return `${source}${connector}${target}${label}`
+}
+
 function emitCompositeBlock(
   composite: VisualNode,
   nodes: VisualNode[],
@@ -88,6 +102,7 @@ function emitCompositeBlock(
 
   if (!stateCompositeHasRenderableBody(composite, nodes, edges)) {
     lines.push(`${indent}state "${escapeQuotedText(composite.data.label || localComposite)}" as ${sanitizeId(localComposite)}`)
+    emitStateNote(lines, composite, indent)
     return
   }
 
@@ -117,15 +132,13 @@ function emitCompositeBlock(
     }
 
     emittedEdgeIds.add(edge.id)
-    const source = toMermaidEndpoint(edge.source, nodeById)
-    const target = toMermaidEndpoint(edge.target, nodeById)
-    const label = edge.label ? ` : ${escapeStateText(String(edge.label))}` : ''
-    const isConcurrency = edge.data?.stateConcurrency === true
-    const connector = isConcurrency ? ' -- ' : ' --> '
-    lines.push(`${deeper}${source}${connector}${target}${label}`)
+    lines.push(`${deeper}${formatStateTransition(edge, nodeById)}`)
   }
 
   lines.push(`${indent}}`)
+  // Notes attached to the composite itself are emitted after its block
+  // (Mermaid allows `note ... of` for composite states).
+  emitStateNote(lines, composite, indent)
 }
 
 export function toStateDiagram(nodes: VisualNode[], edges: VisualEdge[], direction: DiagramDirection): string {
@@ -179,12 +192,7 @@ export function toStateDiagram(nodes: VisualNode[], edges: VisualEdge[], directi
       continue
     }
 
-    const source = toMermaidEndpoint(edge.source, nodeById)
-    const target = toMermaidEndpoint(edge.target, nodeById)
-    const label = edge.label ? ` : ${escapeStateText(String(edge.label))}` : ''
-    const isConcurrency = edge.data?.stateConcurrency === true
-    const connector = isConcurrency ? ' -- ' : ' --> '
-    lines.push(`  ${source}${connector}${target}${label}`)
+    lines.push(`  ${formatStateTransition(edge, nodeById)}`)
   }
 
   return lines.join('\n')

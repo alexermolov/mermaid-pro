@@ -86,14 +86,6 @@ export function toFlowchart(nodes: VisualNode[], edges: VisualEdge[], direction:
 
   const nodeLines = formatFlowchartNodeLines(nodes, subgraphTree)
 
-  // DEBUG: log boundary nodes that would be skipped (to verify the fix)
-  const boundaryNodes = nodes.filter((n) => n.type === 'subgraphBoundary')
-  if (boundaryNodes.length > 0) {
-    console.log('[toFlowchart] Skipping boundary nodes in residual loop:',
-      boundaryNodes.map((n) => n.id)
-    )
-  }
-
   const edgeLines = edges
     .map((edge) => {
       const label = edge.label ? String(edge.label) : ''
@@ -221,7 +213,7 @@ function formatFlowchartNodeStyleDeclarations(style: FlowchartNodeStyle | undefi
     style?.fillColor ? `fill:${style.fillColor}` : '',
     style?.strokeColor ? `stroke:${style.strokeColor}` : '',
     style?.textColor ? `color:${style.textColor}` : '',
-    style?.borderWidth ? `stroke-width:${style.borderWidth}px` : ''
+    style?.borderWidth !== undefined ? `stroke-width:${style.borderWidth}px` : ''
   ].filter(Boolean)
 }
 
@@ -266,7 +258,7 @@ function mergeFlowchartClassStyleList(
 function formatFlowchartEdgeStyle(index: number, style: FlowchartEdgeVisualStyle | undefined): string {
   const declarations = [
     style?.strokeColor ? `stroke:${style.strokeColor}` : '',
-    style?.strokeWidth ? `stroke-width:${style.strokeWidth}px` : ''
+    style?.strokeWidth !== undefined ? `stroke-width:${style.strokeWidth}px` : ''
   ].filter(Boolean)
 
   return declarations.length > 0 ? `  linkStyle ${index} ${declarations.join(',')}` : ''
@@ -318,10 +310,14 @@ function collectFlowchartSubgraphTreeFromParentId(
 
   const subgraphMap = new Map<string, FlowchartSubgraphDefinition>()
   const rootSubgraphIds = new Set<string>()
-  const boundaryChildren = new Map<string, string[]>()
 
   for (const node of nodes) {
     if (node.parentId && boundaryIdToSubgraphId.has(node.parentId)) {
+      if (node.type === 'subgraphBoundary') {
+        // Nested boundaries are registered as child subgraphs below, not as
+        // regular nodes (avoids double-emitting them).
+        continue
+      }
       const subId = boundaryIdToSubgraphId.get(node.parentId!)
       if (!subId) continue
 
@@ -339,11 +335,6 @@ function collectFlowchartSubgraphTreeFromParentId(
       }
 
       subgraphMap.get(subId)!.ownNodes.push(node)
-
-      // Record that this boundary contains children (may be sub-boundaries)
-      if (!boundaryChildren.has(node.parentId!)) {
-        boundaryChildren.set(node.parentId!, [])
-      }
     }
   }
 
@@ -379,12 +370,47 @@ function collectFlowchartSubgraphTreeFromParentId(
 function collectFlowchartSubgraphTree(nodes: VisualNode[]): FlowchartSubgraphTree {
   // Try legacy format first (flowchartSubgraphPathIds on nodes)
   const legacyTree = collectFlowchartSubgraphTreeFromLegacy(nodes)
-  if (legacyTree.rootSubgraphs.length > 0) {
-    return legacyTree
-  }
+  const tree = legacyTree.rootSubgraphs.length > 0 ? legacyTree : collectFlowchartSubgraphTreeFromParentId(nodes)
 
-  // Fallback: build from parentId relationships with subgraphBoundary nodes
-  return collectFlowchartSubgraphTreeFromParentId(nodes)
+  // Subgraphs without member nodes exist only as boundary nodes; keep them as
+  // empty `subgraph ... end` blocks instead of silently dropping them.
+  appendChildlessBoundarySubgraphs(tree, nodes)
+
+  return tree
+}
+
+/** Collect every subgraph id present in the tree (recursive). */
+function collectSubgraphIds(subgraphs: FlowchartSubgraphDefinition[], ids: Set<string>): void {
+  for (const subgraph of subgraphs) {
+    ids.add(subgraph.id)
+    collectSubgraphIds(subgraph.childSubgraphs, ids)
+  }
+}
+
+/** Append boundary-only subgraphs (no member nodes) as empty root subgraphs. */
+function appendChildlessBoundarySubgraphs(tree: FlowchartSubgraphTree, nodes: VisualNode[]): void {
+  const knownIds = new Set<string>()
+  collectSubgraphIds(tree.rootSubgraphs, knownIds)
+
+  for (const node of nodes) {
+    if (node.type !== 'subgraphBoundary') {
+      continue
+    }
+
+    const subId = extractSubgraphIdFromBoundary(node.id)
+    if (!subId || knownIds.has(subId)) {
+      continue
+    }
+
+    knownIds.add(subId)
+    tree.rootSubgraphs.push({
+      id: subId,
+      title: node.data.subgraphTitle || node.data.label,
+      direction: node.data.subgraphDirection,
+      ownNodes: [],
+      childSubgraphs: []
+    })
+  }
 }
 
 function collectFlowchartSubgraphTreeFromLegacy(nodes: VisualNode[]): FlowchartSubgraphTree {
