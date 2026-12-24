@@ -1541,7 +1541,11 @@ export default function App(): JSX.Element {
       }
 
       if (nextDiagramTypeDefinition.editorMode === 'visual') {
-        return autoLayoutNodes(currentNodes, edges, nextLayoutDirection, nextDiagramType)
+        const laidNodes = autoLayoutNodes(currentNodes, edges, nextLayoutDirection, nextDiagramType)
+
+        return nextDiagramType === 'flowchart'
+          ? layoutFlowchartSubgraphNodes(laidNodes, edges, nextLayoutDirection, nextDiagramType)
+          : laidNodes
       }
 
       return currentNodes

@@ -1,6 +1,6 @@
 import type { DiagramDirection } from '../../../../../../shared/diagram'
 import { ensureNode } from '../../graph-model'
-import { autoLayoutNodes, layoutFlowchartSubgraphNodes } from '../../layout'
+import { layoutFlowchartSubgraphNodes } from '../../layout'
 import type {
   FlowchartClassStyleMap,
   FlowchartNodeStyle,
@@ -121,14 +121,11 @@ export function parseFlowchart(
   const allNodes = Array.from(nodes.values())
   applySubgraphBoundaries(allNodes, nodes, subgraphs)
   applyPendingFlowchartStyles(pendingNodeStyles, nodes, allNodes, subgraphs, existingNodes)
-  const hasSubgraphBoundaries = allNodes.some((node) => node.type === 'subgraphBoundary')
 
   return {
     diagramType: 'flowchart',
     direction,
-    nodes: hasSubgraphBoundaries
-      ? layoutFlowchartSubgraphNodes(allNodes, edges, direction, 'flowchart')
-      : autoLayoutNodes(allNodes, edges, direction, 'flowchart'),
+    nodes: layoutFlowchartSubgraphNodes(allNodes, edges, direction, 'flowchart'),
     edges
   }
 }
